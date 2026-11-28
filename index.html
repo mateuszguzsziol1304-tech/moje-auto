@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moje auto</title>
+<meta name="description" content="Prosty dziennik auta: paliwo, spalanie, olej, przegląd, opony i wydatki.">
+<meta name="theme-color" content="#d6001c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Moje auto">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: spokojny, praktyczny, jak dobrze prowadzona książka serwisowa
+   IDEA: deska rozdzielcza + książka serwisowa w jednym — licznik km na górze, wpisy jak pieczątki
+   PICTURE: zdjęcie auta z licznikiem przebiegu, pod nim kafelki i wykres miesięcy
+   COLOUR and TYPE: biel, grafit, jeden czerwony akcent; Barlow (liternictwo z deski rozdzielczej)
+   LAYOUT: jedna kolumna na telefon, max 560px, przycisk „Dodaj wpis” na dole */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#101216);--ink:light-dark(#15171c,#eef0f3);--muted:light-dark(#646a75,#9aa1ad);
+--card:light-dark(#f3f4f6,#1a1d23);--line:light-dark(#e3e5e9,#2a2e36);--red:light-dark(#d6001c,#ff4f60);
+--gr:light-dark(#2c313a,#c9ced6);--mid:light-dark(#6f7f95,#8797ad);--oth:light-dark(#a5abb5,#5d6470);--sheet:light-dark(#ffffff,#16191e);--win:light-dark(#2b78c5,#5aa3ec);--sum:light-dark(#e09a00,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 110px max(16px,env(safe-area-inset-left))}
+h1,h2{font-family:"Barlow Semi Condensed",Barlow,sans-serif;margin:0;line-height:1.1}
+h2{font-size:20px;margin-bottom:10px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero{position:relative;border-radius:20px;overflow:hidden;background:var(--card);aspect-ratio:16/9}
+.hero img,.hero svg.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero .shade{position:absolute;inset:auto 0 0 0;padding:44px 16px 14px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff}
+.hero h1{font-size:24px}
+.hero .sub{font-size:14px;opacity:.85}
+.odo{display:inline-flex;gap:6px;align-items:baseline;margin-top:6px;font:700 34px/1 "Barlow Semi Condensed",sans-serif}
+.odo small{font-size:16px;font-weight:600;opacity:.8}
+.htools{position:absolute;top:10px;right:10px;display:flex;gap:8px}
+.chip{border:0;border-radius:999px;padding:0 14px;min-height:40px;font:600 14px Barlow,sans-serif;background:rgba(255,255,255,.9);color:#15171c;cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.tile{background:var(--card);border-radius:16px;padding:12px}
+.tile b{display:block;font:700 clamp(20px,6vw,26px)/1.1 "Barlow Semi Condensed",sans-serif;margin:4px 0 2px}
+.tile span,.tile i{font-size:13px;color:var(--muted);font-style:normal}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px}
+.meter{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 8px}
+.meter div{height:100%;background:var(--gr);border-radius:99px}
+.meter.warn div{background:var(--red)}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;height:170px;align-items:end;margin-top:12px}
+.bar{display:flex;flex-direction:column;align-items:stretch;height:100%;justify-content:flex-end;text-align:center}
+.stk{display:flex;flex-direction:column-reverse;border-radius:8px 8px 3px 3px;overflow:hidden;min-height:3px;background:var(--line)}
+.stk div{width:100%}
+.bar .v{font-size:12px;color:var(--muted);margin-bottom:4px;white-space:nowrap}
+.bar .m{font-size:13px;margin-top:6px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.fuel{background:var(--red)}.oil{background:var(--gr)}.serv{background:var(--mid)}.other{background:var(--oth)}
+.ybox{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
+.ybox b{text-align:right}
+.win{background:var(--win)}.sum{background:var(--sum)}
+.tbadge{position:absolute;bottom:14px;right:14px;z-index:1;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.9);color:#15171c;border-radius:999px;min-height:40px;padding:0 12px 0 6px;font:600 14px Barlow,sans-serif}
+.tbadge[hidden]{display:none}
+.tbadge i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.tbadge svg,.ic svg{width:20px;height:20px}
+.cnav{display:flex;gap:6px}.cnav button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 20px Barlow,sans-serif;cursor:pointer}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px}
+.cal .wd{text-align:center;font-size:12px;color:var(--muted);padding:4px 0}
+.cal button{aspect-ratio:1;min-height:40px;border:0;border-radius:12px;background:var(--bg);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:2px;position:relative}
+.cal button.out{visibility:hidden}
+.cal button.td{box-shadow:inset 0 0 0 2px var(--red)}
+.cal button.sel{background:var(--ink);color:var(--bg)}
+.cal .dots{display:flex;gap:3px;height:7px}.cal .dots i{width:7px;height:7px;border-radius:50%}
+.cal .due{position:absolute;top:3px;right:5px;font-size:11px;font-weight:700;color:var(--red)}
+.cal button.sel .due{color:var(--bg)}
+.dayl{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.dayl .add{margin-top:8px;width:100%;min-height:44px;border-radius:12px;border:1px dashed var(--line);background:none;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+.duei{display:flex;gap:12px;align-items:center;padding:10px 2px;color:var(--red);font-weight:600}
+.stations{display:flex;flex-wrap:wrap;gap:8px}
+.stations button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;min-height:42px;padding:0 14px 0 8px;font:600 15px Barlow,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.stations button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pump{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;flex:none}
+.pump svg{width:15px;height:15px}
+.strow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.strow:last-child{border-bottom:0}
+.best{font-size:12px;font-weight:700;color:#fff;background:var(--red);border-radius:999px;padding:2px 8px;margin-left:6px}
+.tabs{position:sticky;top:env(safe-area-inset-top);z-index:4;display:flex;overflow-x:auto;scrollbar-width:none;background:var(--bg);margin:12px -16px 12px;padding:0 10px;border-bottom:1px solid var(--line)}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:0;background:none;color:var(--muted);min-height:48px;padding:0 12px;font:600 16px Barlow,sans-serif;border-bottom:3px solid transparent;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.pager{display:flex;gap:16px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;overscroll-behavior-x:contain}
+.pager::-webkit-scrollbar{display:none}
+.pane{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;min-width:0}
+.pane>.tiles{margin-top:0}
+.bk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.bk button,.bk label{margin:0;display:grid;place-items:center;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer;text-align:center}
+.hr{border:0;border-top:1px solid var(--line);margin:18px 0 8px}
+.welcome{background:var(--card);border-radius:14px;padding:12px 14px;margin:8px 0 4px;font-size:15px}
+.filters{display:flex;gap:8px;overflow-x:auto;margin-bottom:8px}
+.filters button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;min-height:40px;padding:0 16px;font:600 14px Barlow,sans-serif;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.list li:last-child{border-bottom:0}
+.list .ic{width:38px;height:38px;border-radius:12px;flex:none;display:grid;place-items:center;color:#fff;font:700 15px "Barlow Semi Condensed",sans-serif}
+.list .t{flex:1}.list .t div{font-weight:600}
+.list .c{text-align:right;font-weight:700}
+.empty{text-align:center;padding:22px 10px;color:var(--muted)}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));border:0;background:var(--red);color:#fff;font:700 17px Barlow,sans-serif;min-height:54px;padding:0 28px;border-radius:999px;box-shadow:0 8px 24px rgba(214,0,28,.35);cursor:pointer;z-index:5}
+.status{font-size:13px;color:var(--muted);text-align:center;margin-top:18px}
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:10}
+.veil.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--sheet);border-radius:22px 22px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto;transform:translateY(105%);transition:transform .25s ease;z-index:11}
+.sheet.on{transform:none}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-radius:14px;padding:4px;margin:12px 0}
+.seg button{border:0;background:none;color:var(--ink);min-height:42px;border-radius:10px;font:600 15px Barlow,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;font:16px Barlow,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:46px;padding:10px 12px}
+textarea{min-height:64px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--ink);font-size:15px}
+.check input{width:22px;height:22px;min-height:0}
+.acts{display:flex;gap:10px;margin-top:18px}
+.btn{flex:1;min-height:50px;border-radius:14px;border:0;font:700 16px Barlow,sans-serif;cursor:pointer}
+.btn.pri{background:var(--red);color:#fff}.btn.sec{background:var(--card);color:var(--ink)}
+.btn.del{flex:none;padding:0 16px;background:none;color:var(--red);border:1px solid var(--line)}
+.err{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:14px;display:none;gap:12px;align-items:center;z-index:12;font-size:15px}
+.toast.on{display:flex}
+.toast button{border:0;background:none;color:var(--red);font:700 15px Barlow,sans-serif;min-height:36px;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media(max-width:380px){.tiles{grid-template-columns:1fr 1fr}.tiles .tile:last-child{grid-column:span 2}}
+@media(prefers-reduced-motion:reduce){.sheet{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero" id="hero">
+    <svg class="ph" id="ph" viewBox="0 0 320 220" aria-hidden="true">
+      <rect width="320" height="220" fill="var(--card)"/>
+      <ellipse cx="160" cy="166" rx="120" ry="10" fill="var(--line)"/>
+      <path d="M58 150 Q56 118 84 108 L112 80 Q122 70 140 70 L196 70 Q214 70 226 84 L248 108 Q270 114 270 140 L270 150 Z" fill="var(--oth)"/>
+      <path d="M118 104 L136 82 Q140 78 146 78 L170 78 L170 104 Z M178 78 L196 78 Q206 78 212 86 L226 104 L178 104 Z" fill="var(--bg)" opacity=".75"/>
+      <circle cx="102" cy="152" r="18" fill="var(--gr)"/><circle cx="102" cy="152" r="7" fill="var(--oth)"/>
+      <circle cx="226" cy="152" r="18" fill="var(--gr)"/><circle cx="226" cy="152" r="7" fill="var(--oth)"/>
+      <rect x="252" y="118" width="14" height="7" rx="3" fill="var(--red)"/>
+    </svg>
+    <img id="photo" alt="Zdjęcie auta" hidden>
+    <div class="tbadge" id="tbadge" hidden></div>
+    <div class="htools">
+      <button class="chip" id="photoBtn">Zdjęcie</button>
+      <button class="chip" id="setBtn">Ustawienia</button>
+    </div>
+    <div class="shade">
+      <h1 id="carName">Mitsubishi Space Star</h1>
+      <div class="sub" id="carSub">2014 · 1.2</div>
+      <div class="odo"><span class="num" id="odo">162 000</span><small>km</small></div>
+    </div>
+    <input type="file" id="photoIn" accept="image/*" hidden>
+  </section>
+
+  <nav class="tabs" id="tabs" role="tablist">
+    <button role="tab" data-i="0">Paliwo</button><button role="tab" data-i="1">Serwis</button><button role="tab" data-i="2">Opony</button><button role="tab" data-i="3">Wydatki</button><button role="tab" data-i="4">Historia</button><button role="tab" data-i="5">Kalendarz</button>
+  </nav>
+  <div class="pager" id="pager">
+  <div class="pane" role="tabpanel" aria-label="Paliwo">
+    <div class="tiles">
+      <div class="tile"><span>Spalanie</span><b class="num" id="kCons">–</b><i id="kConsN">l/100 km</i></div>
+      <div class="tile"><span>Średnia cena</span><b class="num" id="kPrice">–</b><i>zł za litr</i></div>
+      <div class="tile"><span>Paliwo w tym mies.</span><b class="num" id="kFuelM">0 zł</b><i id="kFuelMN">brak tankowań</i></div>
+    </div>
+    <section class="card">
+      <div class="row"><h2>Przejechane km</h2><span class="muted">ostatnie 6 miesięcy</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline"><span style="white-space:nowrap">W tym miesiącu: <b class="num" id="kmNow">0 km</b></span><span class="muted" id="kmAvg" style="white-space:nowrap"></span></div>
+      <div class="bars" id="kmBars" style="height:150px"></div>
+      <p class="muted" style="margin:10px 0 0">Liczone z przebiegu, który wpisujesz przy tankowaniu i innych wpisach.</p>
+    </section>
+    <section class="card" id="stCard"></section>
+    <section class="card"><h2>Tankowania</h2><ul class="list" id="fuelList"></ul></section>
+  </div>
+  <div class="pane" role="tabpanel" aria-label="Serwis">
+    <section class="card" id="przCard"></section>
+    <section class="card" id="oilCard"></section>
+    <section class="card"><h2>Mechanik, olej, przeglądy</h2><ul class="list" id="servList"></ul></section>
+  </div>
+  <div class="pane" role="tabpanel" aria-label="Opony">
+    <section class="card" id="tireCard"></section>
+    <section class="card"><h2>Wymiany opon</h2><ul class="list" id="tireList"></ul></section>
+  </div>
+  <div class="pane" role="tabpanel" aria-label="Wydatki">
+    <div class="tiles">
+      <div class="tile"><span>Ten miesiąc</span><b class="num" id="kMonth">0 zł</b><i id="kMonthN">brak wpisów</i></div>
+      <div class="tile"><span>Ten rok</span><b class="num" id="kYear">0 zł</b><i id="kYearN"></i></div>
+      <div class="tile"><span>Od początku</span><b class="num" id="kTotal">0 zł</b><i id="kTotalN"></i></div>
+    </div>
+    <section class="card">
+      <div class="row"><h2>Wydatki</h2><span class="muted">ostatnie 6 miesięcy</span></div>
+      <div class="bars" id="bars"></div>
+      <div class="legend" id="legend"></div>
+      <div class="ybox" id="ybox"></div>
+    </section>
+  </div>
+  <div class="pane" role="tabpanel" aria-label="Historia">
+  <section class="card">
+    <h2>Historia</h2>
+    <div class="filters" id="filters">
+      <button data-f="all" aria-pressed="true">Wszystko</button>
+      <button data-f="fuel" aria-pressed="false">Paliwo</button>
+      <button data-f="oil" aria-pressed="false">Olej</button>
+      <button data-f="service" aria-pressed="false">Mechanik</button>
+      <button data-f="insp" aria-pressed="false">Przegląd</button>
+      <button data-f="tires" aria-pressed="false">Opony</button>
+      <button data-f="other" aria-pressed="false">Inne</button>
+    </div>
+    <ul class="list" id="list"></ul>
+  </section>
+  </div>
+  <div class="pane" role="tabpanel" aria-label="Kalendarz">
+  <section class="card">
+    <div class="row"><h2 id="calTitle" style="margin:0">Kalendarz</h2><div class="cnav"><button id="calPrev" aria-label="Poprzedni miesiąc">‹</button><button id="calNext" aria-label="Następny miesiąc">›</button></div></div>
+    <div class="cal" id="cal"></div>
+    <div class="legend" style="margin-top:10px">
+      <span><i class="dot fuel" style="border-radius:50%"></i>Paliwo</span>
+      <span><i class="dot oil" style="border-radius:50%"></i>Olej</span>
+      <span><i class="dot serv" style="border-radius:50%"></i>Mechanik / przegląd</span>
+      <span><i class="dot win" style="border-radius:50%"></i>Opony zimowe</span>
+      <span><i class="dot sum" style="border-radius:50%"></i>Opony letnie</span>
+      <span><i class="dot other" style="border-radius:50%"></i>Inne</span>
+      <span><b style="color:var(--red);margin-right:6px">!</b>Termin (przegląd, olej)</span>
+      <span><i class="dot" style="background:none;box-shadow:inset 0 0 0 2px var(--red)"></i>Dzisiaj</span>
+    </div>
+    <div class="dayl" id="dayl"></div>
+  </section>
+  </div>
+  </div>
+  <p class="status" id="status">Wczytywanie…</p>
+</div>
+
+<button class="fab" id="fab">+ Dodaj wpis</button>
+<div class="veil" id="veil"></div>
+
+<form class="sheet" id="sheet" novalidate>
+  <div class="row"><h2 id="sTitle">Nowy wpis</h2><span class="muted" id="sPrice"></span></div>
+  <div class="seg" id="seg">
+    <button type="button" data-t="fuel" aria-pressed="true">Paliwo</button>
+    <button type="button" data-t="oil" aria-pressed="false">Olej</button>
+    <button type="button" data-t="service" aria-pressed="false">Mechanik</button>
+    <button type="button" data-t="insp" aria-pressed="false">Przegląd</button>
+    <button type="button" data-t="tires" aria-pressed="false">Opony</button>
+    <button type="button" data-t="other" aria-pressed="false">Inne</button>
+  </div>
+  <div class="two">
+    <div><label for="fDate">Data</label><input type="date" id="fDate" required></div>
+    <div><label for="fKm">Przebieg (km)</label><input type="number" id="fKm" inputmode="numeric" min="0" step="1"></div>
+  </div>
+  <div id="catBox"><label for="fCat">Rodzaj</label>
+    <select id="fCat"><option>Ubezpieczenie OC/AC</option><option>Myjnia</option><option>Części</option><option>Parking / autostrada</option><option>Inne</option></select>
+  </div>
+  <div id="shopBox"><label for="fShop">Mechanik / warsztat</label><input id="fShop" maxlength="60" placeholder="np. Auto-Serwis Kowalski"></div>
+  <div id="seasonBox"><label>Założyłem opony</label>
+    <div class="seg" id="season" style="grid-template-columns:1fr 1fr;margin:0">
+      <button type="button" data-s="winter" aria-pressed="true">Zimowe</button>
+      <button type="button" data-s="summer" aria-pressed="false">Letnie</button>
+    </div>
+  </div>
+  <div id="validBox"><label for="fValid">Nowy przegląd ważny do</label><input type="date" id="fValid"></div>
+  <div class="two">
+    <div id="litBox"><label for="fLit">Litry</label><input type="number" id="fLit" inputmode="decimal" min="0" step="0.01" placeholder="np. 30,5"></div>
+    <div><label for="fCost">Zapłaciłem (zł)</label><input type="number" id="fCost" inputmode="decimal" min="0" step="0.01" placeholder="np. 190"></div>
+  </div>
+  <div id="stBox"><label>Stacja</label>
+    <div class="stations" id="stations"></div>
+    <input id="fStOther" maxlength="40" placeholder="Nazwa stacji" style="margin-top:8px;display:none">
+  </div>
+  <label class="check" id="fullBox"><input type="checkbox" id="fFull" checked> Zatankowany do pełna</label>
+  <label for="fNote">Notatka (opcjonalnie)</label>
+  <textarea id="fNote" placeholder="np. Orlen, olej 5W-30 + filtr"></textarea>
+  <div class="err" id="fErr"></div>
+  <div class="acts">
+    <button type="button" class="btn del" id="fDel" hidden>Usuń</button>
+    <button type="button" class="btn sec" id="fCancel">Anuluj</button>
+    <button type="submit" class="btn pri">Zapisz</button>
+  </div>
+</form>
+
+<form class="sheet" id="setSheet" novalidate>
+  <h2 id="setTitle">Ustawienia auta</h2>
+  <p class="welcome" id="welcome" hidden>Cześć! Wpisz swoje auto. Wszystko zapisuje się tylko na tym telefonie – bez konta i bez logowania.</p>
+  <label for="sName">Marka i model</label><input id="sName" maxlength="60" placeholder="np. Toyota Yaris">
+  <label for="sSub">Rok i silnik</label><input id="sSub" maxlength="60" placeholder="np. 2016 · 1.3 benzyna">
+  <label for="sBase">Aktualny przebieg (km)</label><input type="number" id="sBase" inputmode="numeric" min="0">
+  <label for="sPrz">Przegląd techniczny ważny do</label><input type="date" id="sPrz">
+  <div class="two">
+    <div><label for="sOilKm">Olej co (km)</label><input type="number" id="sOilKm" inputmode="numeric" min="1000" step="500"></div>
+    <div><label for="sOilM">lub co (miesięcy)</label><input type="number" id="sOilM" inputmode="numeric" min="1" max="36"></div>
+  </div>
+  <div class="acts">
+    <button type="button" class="btn sec" id="sCancel">Anuluj</button>
+    <button type="submit" class="btn pri">Zapisz</button>
+  </div>
+  <div id="bkBox">
+    <hr class="hr">
+    <h2 style="font-size:17px">Kopia zapasowa</h2>
+    <p class="muted" style="margin:0 0 6px">Dane są tylko na tym telefonie. Zapisz kopię co jakiś czas (np. na Dysk Google lub iCloud), żeby ich nie stracić.</p>
+    <div class="bk">
+      <button type="button" id="bkSave">Zapisz kopię</button>
+      <label for="bkIn">Wczytaj kopię</label>
+    </div>
+    <input type="file" id="bkIn" accept="application/json,.json" hidden>
+    <p class="muted" id="bkMsg" style="min-height:20px;margin:8px 0 0"></p>
+  </div>
+</form>
+
+<div class="toast" id="toast"><span id="toastT"></span><button id="toastU">Cofnij</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const zl=n=>new Intl.NumberFormat('pl-PL',{style:'currency',currency:'PLN',maximumFractionDigits:n>=1000?0:2}).format(n||0);
+const nf=(n,d=0)=>new Intl.NumberFormat('pl-PL',{maximumFractionDigits:d,minimumFractionDigits:d}).format(n);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=s=>{const [y,m,d]=s.split('-');return d+'.'+m+'.'+y};
+const MON=['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
+const TYPES={fuel:{n:'Paliwo',cls:'fuel',l:'P'},oil:{n:'Wymiana oleju',cls:'oil',l:'O'},service:{n:'Mechanik',cls:'serv',l:'M'},insp:{n:'Przegląd techniczny',cls:'serv',l:'PT'},tires:{n:'Opony',cls:'serv',l:'Op'},other:{n:'Inne',cls:'other',l:'I'}};
+const GROUPS=[['fuel','Paliwo'],['oil','Olej'],['serv','Mechanik, przegląd, opony'],['other','Inne']];
+const DEF_CAR={name:'',sub:'',baseKm:0,oilKm:15000,oilM:12,przeglad:''};
+const SNOW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>';
+const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
+const PUMP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M7 8h4M14 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>';
+const STATIONS=['Orlen','Moya','MOL','BP','Shell','Circle K','Amic','Auchan','Inna'];
+const MONF=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+const icCls=e=>e.type==='tires'&&e.season?(e.season==='winter'?'win':'sum'):(TYPES[e.type]||TYPES.other).cls;
+const icIn=e=>e.type==='tires'&&e.season?(e.season==='winter'?SNOW:SUN):(TYPES[e.type]||TYPES.other).l;
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const plus1y=d=>{const [y,m,dd]=d.split('-');return (+y+1)+'-'+m+'-'+dd};
+const norm=e=>{if(e.type!=='other')return e;if(e.cat==='Serwis / naprawa')return {...e,type:'service'};if(e.cat==='Przegląd techniczny')return {...e,type:'insp'};if(e.cat==='Opony')return {...e,type:'tires'};return e};
+
+let calY=new Date().getFullYear(),calM=new Date().getMonth(),selDay=null;
+let entries=[],car={...DEF_CAR},photo='',filter='all',editId=null,curType='fuel',lastDel=null,toastTimer=null;
+
+/* ---------- zapis lokalny (kopia i tryb bez chmury) ---------- */
+const LS='mojeauto-v1';
+const lsLoad=()=>{try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o){entries=o.entries||[];car={...DEF_CAR,...o.car};photo=o.photo||''}}catch(e){}};
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({entries,car,photo}));return true}catch(e){try{localStorage.setItem(LS,JSON.stringify({entries,car}));return true}catch(_){return false}}};
+async function put(){if(!lsSave())$('status').textContent='Brak miejsca w pamięci telefonu – zmniejsz zdjęcie albo zapisz kopię i usuń stare wpisy.'}
+async function del(){lsSave()}
+
+/* ---------- obliczenia ---------- */
+const curKm=()=>Math.max(Number(car.baseKm)||0,...entries.map(e=>Number(e.km)||0));
+function fuelSorted(){return entries.filter(e=>e.type==='fuel'&&e.km&&e.liters>0).sort((a,b)=>a.km-b.km||a.date.localeCompare(b.date))}
+/* średnia z wszystkich tankowań: litry od 2. tankowania / km między pierwszym a ostatnim */
+function consumption(){const f=fuelSorted();if(f.length<2)return null;
+  const K=f[f.length-1].km-f[0].km,L=f.slice(1).reduce((s,e)=>s+e.liters,0);return K>0?L/K*100:null}
+/* spalanie dla każdego tankowania osobno (od poprzedniego) */
+function perFill(){const f=fuelSorted(),m={};for(let i=1;i<f.length;i++){const d=f[i].km-f[i-1].km;if(d>0)m[f[i].id]=f[i].liters/d*100}return m}
+function avgPrice(){const f=entries.filter(e=>e.type==='fuel'&&e.liters>0);const l=f.reduce((s,e)=>s+e.liters,0);return l?f.reduce((s,e)=>s+e.cost,0)/l:null}
+const sum=a=>a.reduce((s,e)=>s+(Number(e.cost)||0),0);
+
+/* ---------- widok ---------- */
+function render(){
+  entries=entries.map(norm);
+  $('carName').textContent=car.name||'Moje auto';$('carSub').textContent=car.sub;$('odo').textContent=nf(curKm());
+  const ph=$('photo');if(photo){ph.src=photo;ph.hidden=false;$('ph').style.display='none'}else{ph.hidden=true;ph.removeAttribute('src');$('ph').style.display=''}
+  $('photoBtn').textContent=photo?'Zmień zdjęcie':'Dodaj zdjęcie';
+  const t=today(),ym=t.slice(0,7),y=t.slice(0,4);
+  const mE=entries.filter(e=>e.date.startsWith(ym)),yE=entries.filter(e=>e.date.startsWith(y));
+  $('kMonth').textContent=zl(sum(mE));$('kMonthN').textContent=mE.length?mE.length+' '+(mE.length===1?'wpis':mE.length<5?'wpisy':'wpisów'):'brak wpisów';
+  $('kYear').textContent=zl(sum(yE));$('kYearN').textContent=yE.length+' w '+y+' r.';
+  $('kTotal').textContent=zl(sum(entries));$('kTotalN').textContent=entries.length?'od '+fmtD(entries.map(e=>e.date).sort()[0]):'brak wpisów';
+  const fm=mE.filter(e=>e.type==='fuel');$('kFuelM').textContent=zl(sum(fm));$('kFuelMN').textContent=fm.length?fm.length+' '+(fm.length===1?'tankowanie':fm.length<5?'tankowania':'tankowań'):'brak tankowań';
+  {const ap=avgPrice();$('kPrice').textContent=ap?nf(ap,2):'–'}
+  const c=consumption(),p=avgPrice();
+  $('kCons').textContent=c?nf(c,1):'–';
+  $('kConsN').textContent=c?(p?'l/100 km · '+nf(c*p/100,2)+' zł/km':'l/100 km'):(fuelSorted().length?'policzę po kolejnym tankowaniu':'wpisz tankowanie z przebiegiem');
+  renderBadge();renderCal();renderPrz();renderTires();renderOil();renderSt();renderKm();renderBars();renderList();
+  if(window.fitPager)fitPager();
+}
+function renderPrz(){
+  const box=$('przCard'),d=car.przeglad;
+  if(!d){box.innerHTML='<h2>Przegląd</h2><p class="muted" style="margin:0">Wpisz w „Ustawieniach”, do kiedy jest ważny przegląd.</p>';return}
+  const [y,m,dd]=d.split('-').map(Number),end=new Date(y,m-1,dd),n=new Date();n.setHours(0,0,0,0);
+  const days=Math.round((end-n)/864e5),warn=days<=14;
+  const msg=days<0?'<b style="color:var(--red)">Przegląd nieważny od '+(-days)+' dni!</b>':days===0?'<b style="color:var(--red)">Dziś ostatni dzień przeglądu!</b>':'Zostało <b class="num"'+(warn?' style="color:var(--red)"':'')+'>'+days+' '+(days===1?'dzień':'dni')+'</b>';
+  const pct=Math.min(1,Math.max(0,1-days/365));
+  const last=entries.filter(e=>e.type==='insp').sort((a,b)=>b.date.localeCompare(a.date))[0];
+  box.innerHTML='<div class="row"><h2>Przegląd</h2><span class="muted">ważny do '+fmtD(d)+'</span></div><div>'+msg+'</div>'+
+   '<div class="meter'+(warn?' warn':'')+'"><div style="width:'+Math.round(pct*100)+'%"></div></div>'+
+   '<div class="muted">'+(last?'Ostatni: '+fmtD(last.date)+', koszt '+zl(last.cost)+'. ':'')+'Po przeglądzie dodaj wpis „Przegląd” – nowy termin ustawi się sam.</div>';
+}
+function lastTire(){return entries.filter(e=>e.type==='tires'&&e.season).sort((a,b)=>b.date.localeCompare(a.date)||(b.km||0)-(a.km||0))[0]}
+function renderBadge(){const t=lastTire(),b=$('tbadge');if(!t){b.hidden=true;return}const w=t.season==='winter';
+  b.hidden=false;b.innerHTML='<i class="'+(w?'win':'sum')+'">'+(w?SNOW:SUN)+'</i>'+(w?'Zimowe':'Letnie')}
+function dueEvents(){const ev=[];
+  if(car.przeglad)ev.push({date:car.przeglad,t:'Koniec ważności przeglądu'});
+  const o=entries.filter(e=>e.type==='oil').sort((a,b)=>b.date.localeCompare(a.date))[0];
+  if(o){const d=new Date(o.date);d.setMonth(d.getMonth()+(Number(car.oilM)||12));ev.push({date:ymd(d),t:'Termin wymiany oleju'+(o.km?' (lub przy '+nf(o.km+(Number(car.oilKm)||15000))+' km)':'')})}
+  return ev}
+function renderCal(){
+  const first=new Date(calY,calM,1),off=(first.getDay()+6)%7,days=new Date(calY,calM+1,0).getDate(),td=today(),due=dueEvents();
+  if(!selDay)selDay=td;
+  $('calTitle').textContent=MONF[calM]+' '+calY;
+  let h=['Pn','Wt','Śr','Cz','Pt','So','Nd'].map(x=>'<div class="wd">'+x+'</div>').join('');
+  for(let i=0;i<off;i++)h+='<button class="out" tabindex="-1" aria-hidden="true"></button>';
+  for(let d=1;d<=days;d++){const k=ymd(new Date(calY,calM,d)),es=entries.filter(e=>e.date===k),du=due.some(x=>x.date===k);
+    h+='<button data-d="'+k+'" class="'+(k===td?'td ':'')+(k===selDay?'sel':'')+'" aria-label="'+d+' '+MONF[calM]+(es.length?', wpisów: '+es.length:'')+(du?', termin':'')+'">'+(du?'<span class="due">!</span>':'')+d+
+     '<span class="dots">'+es.slice(0,4).map(e=>'<i class="'+icCls(e)+'"></i>').join('')+'</span></button>'}
+  $('cal').innerHTML=h;
+  const es=entries.filter(e=>e.date===selDay).sort((a,b)=>(a.km||0)-(b.km||0)),du=due.filter(x=>x.date===selDay);
+  $('dayl').innerHTML='<div class="row"><b>'+fmtD(selDay)+'</b><span class="muted">'+(es.length?zl(sum(es)):'')+'</span></div>'+
+   du.map(x=>'<div class="duei"><span style="width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--red)">!</span>'+esc(x.t)+'</div>').join('')+
+   (es.length?'<ul class="list">'+es.map(e=>{const T=TYPES[e.type]||TYPES.other;
+     const title=e.type==='other'?(e.cat||'Inne'):e.type==='tires'?'Opony '+(e.season==='winter'?'zimowe':'letnie'):e.type==='service'&&e.shop?'Mechanik · '+e.shop:e.type==='fuel'&&e.liters?(e.station||'Paliwo')+' · '+nf(e.liters,2)+' l':T.n;
+     return '<li data-id="'+esc(e.id)+'" tabindex="0"><span class="ic '+icCls(e)+'">'+icIn(e)+'</span><span class="t"><div>'+esc(title)+'</div><span class="muted">'+esc([e.km?nf(e.km)+' km':'',e.note].filter(Boolean).join(' · '))+'</span></span><span class="c num">'+zl(e.cost)+'</span></li>'}).join('')+'</ul>'
+     :(du.length?'':'<p class="muted" style="margin:8px 0 0">Nic tego dnia.</p>'))+
+   '<button class="add" id="dayAdd">+ Dodaj wpis tego dnia</button>';
+}
+function renderTires(){
+  const box=$('tireCard'),t=lastTire();
+  if(!t){box.innerHTML='<h2>Opony</h2><p class="muted" style="margin:0">Dodaj wpis „Opony”, gdy zmienisz koła na zimowe lub letnie.</p>';return}
+  const w=t.season==='winter',mo=new Date().getMonth()+1;
+  const hint=!w&&(mo>=10||mo<=3)?'<div style="color:var(--red);font-weight:600;margin-top:6px">Pora założyć zimowe (gdy jest poniżej ok. 7°C).</div>':w&&mo>=4&&mo<=9?'<div style="color:var(--red);font-weight:600;margin-top:6px">Pora założyć letnie.</div>':'';
+  const prev=entries.filter(e=>e.type==='tires'&&e.season&&e.season!==t.season&&e.date<t.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  box.innerHTML='<div class="row"><h2>Opony</h2><span style="display:inline-flex;align-items:center;gap:8px;font-weight:600"><span class="'+(w?'win':'sum')+'" style="width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff">'+(w?SNOW:SUN)+'</span>'+(w?'Zimowe':'Letnie')+'</span></div>'+
+   '<div class="muted">Założone '+fmtD(t.date)+(t.km?' przy '+nf(t.km)+' km · przejechane na nich '+nf(curKm()-t.km)+' km':'')+'.'+
+   (prev?' Wcześniej '+(prev.season==='winter'?'zimowe':'letnie')+' od '+fmtD(prev.date)+'.':'')+'</div>'+hint;
+}
+function renderOil(){
+  const o=entries.filter(e=>e.type==='oil').sort((a,b)=>b.date.localeCompare(a.date)||(b.km||0)-(a.km||0))[0];
+  const box=$('oilCard');
+  if(!o){box.innerHTML='<h2>Olej</h2><p class="muted" style="margin:0">Dodaj ostatnią wymianę oleju (wpis „Olej”), a policzę, kiedy wypada następna.</p>';return}
+  const iv=Number(car.oilKm)||15000,months=Number(car.oilM)||12;
+  const since=o.km?curKm()-o.km:null,left=o.km?o.km+iv-curKm():null;
+  const nd=new Date(o.date);nd.setMonth(nd.getMonth()+months);
+  const daysLeft=Math.round((nd-new Date())/864e5);
+  const pctKm=since!==null?since/iv:0,pctT=1-daysLeft/(months*30.4);
+  const pct=Math.min(1,Math.max(pctKm,pctT,0)),warn=pct>=.9;
+  const ndS=String(nd.getDate()).padStart(2,'0')+'.'+String(nd.getMonth()+1).padStart(2,'0')+'.'+nd.getFullYear();
+  let msg=left!==null?(left>0?'Zostało <b class="num">'+nf(left)+' km</b>':'<b style="color:var(--red)">Czas wymienić olej!</b> Minęło '+nf(-left)+' km ponad plan.'):'Wpisz przebieg przy wymianie, żeby liczyć km.';
+  if(daysLeft<0)msg='<b style="color:var(--red)">Czas wymienić olej!</b> Minął termin.';
+  box.innerHTML='<div class="row"><h2>Olej</h2><span class="muted">co '+nf(iv)+' km / '+months+' mies.</span></div>'+
+   '<div>'+msg+'</div><div class="meter'+(warn?' warn':'')+'"><div style="width:'+Math.round(pct*100)+'%"></div></div>'+
+   '<div class="muted">Ostatnio: '+fmtD(o.date)+(o.km?' przy '+nf(o.km)+' km':'')+'. Następna: '+(o.km?nf(o.km+iv)+' km lub ':'')+'do '+ndS+'.</div>';
+}
+function renderSt(){
+  const box=$('stCard'),f=entries.filter(e=>e.type==='fuel'&&e.station&&e.liters>0),m={};
+  for(const e of f){const k=e.station;(m[k]=m[k]||{n:k,c:0,l:0,z:0});m[k].c++;m[k].l+=e.liters;m[k].z+=e.cost}
+  const r=Object.values(m).map(x=>({...x,p:x.z/x.l})).sort((a,b)=>a.p-b.p);
+  if(!r.length){box.innerHTML='<h2>Stacje</h2><p class="muted" style="margin:0">Przy tankowaniu wybierz stację – pokażę, gdzie paliwo wychodzi najtaniej.</p>';return}
+  box.innerHTML='<div class="row"><h2>Stacje</h2><span class="muted">średnia cena za litr</span></div>'+r.map((x,i)=>'<div class="strow"><span class="pump">'+PUMP+'</span><span><b>'+esc(x.n)+'</b>'+(i===0&&r.length>1?'<span class="best">najtaniej</span>':'')+'<br><span class="muted">'+x.c+' '+(x.c===1?'tankowanie':x.c<5?'tankowania':'tankowań')+' · '+zl(x.z)+'</span></span><b class="num">'+nf(x.p,2)+' zł/l</b></div>').join('');
+}
+function kmByMonth(keys){
+  const pts=entries.filter(e=>Number(e.km)>0).map(e=>({m:e.date.slice(0,7),km:Number(e.km)}));const base=Number(car.baseKm)||0;
+  return keys.map(k=>{const inM=pts.filter(p=>p.m===k).map(p=>p.km);if(!inM.length)return 0;
+    const before=pts.filter(p=>p.m<k).map(p=>p.km);let prev=before.length?Math.max(...before):base;
+    if(!before.length&&(!base||base>Math.min(...inM)))prev=Math.min(...inM);
+    return Math.max(0,Math.max(...inM)-prev)})}
+function renderKm(){
+  const now=new Date(),ms=[];
+  for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push({k:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),l:MON[d.getMonth()]})}
+  const v=kmByMonth(ms.map(m=>m.k)),max=Math.max(...v,1),nz=v.filter(x=>x>0);
+  $('kmNow').textContent=nf(v[5])+' km';
+  $('kmAvg').textContent=nz.length>1?'średnio '+nf(nz.reduce((a,b)=>a+b,0)/nz.length)+' km/mies.':'';
+  $('kmBars').innerHTML=ms.map((m,i)=>'<div class="bar"><div class="v num">'+(v[i]?nf(v[i]):'')+'</div><div class="stk" style="height:calc('+(v[i]/max*100)+'% - 40px)">'+(v[i]?'<div class="oil" style="height:100%"></div>':'')+'</div><div class="m">'+m.l+'</div></div>').join('');
+}
+function renderBars(){
+  const now=new Date(),ms=[],G=k=>(TYPES[k]||TYPES.other).cls;
+  for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push({k:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),l:MON[d.getMonth()]})}
+  for(const m of ms){const e=entries.filter(x=>x.date.startsWith(m.k));m.t=0;for(const [g] of GROUPS){m[g]=sum(e.filter(x=>G(x.type)===g));m.t+=m[g]}}
+  const max=Math.max(...ms.map(m=>m.t),1);
+  $('bars').innerHTML=ms.map(m=>{const h=m.t/max*100;
+    const seg=GROUPS.map(([k])=>m[k]?'<div class="'+k+'" style="height:'+(m[k]/m.t*100)+'%"></div>':'').join('');
+    return '<div class="bar"><div class="v num">'+(m.t?nf(m.t)+' zł':'')+'</div><div class="stk" style="height:calc('+h+'% - 40px)">'+seg+'</div><div class="m">'+m.l+'</div></div>'}).join('');
+  const y=today().slice(0,4),yE=entries.filter(e=>e.date.startsWith(y));
+  $('legend').innerHTML=GROUPS.map(([k,n])=>'<span><i class="dot '+k+'"></i>'+n+'</span>').join('');
+  $('ybox').innerHTML='<span class="muted" style="grid-column:1/-1">Wydatki w '+y+' r.</span>'+Object.keys(TYPES).map(k=>'<span>'+TYPES[k].n+'</span><b class="num">'+zl(sum(yE.filter(e=>e.type===k)))+'</b>').join('')+'<span style="font-weight:700">Razem</span><b class="num">'+zl(sum(yE))+'</b>';
+}
+function itemHTML(e,pf){const T=TYPES[e.type]||TYPES.other;
+  const title=e.type==='other'?(e.cat||'Inne'):e.type==='fuel'?(e.station||'Paliwo')+(e.liters?' · '+nf(e.liters,2)+' l':''):e.type==='service'?'Mechanik'+(e.shop?' · '+e.shop:''):e.type==='tires'?'Opony '+(e.season==='winter'?'zimowe':e.season==='summer'?'letnie':''):T.n;
+  const det=[fmtD(e.date),e.km?nf(e.km)+' km':'',e.type==='fuel'&&e.liters&&e.cost?nf(e.cost/e.liters,2)+' zł/l':'',pf[e.id]?nf(pf[e.id],1)+' l/100 km':'',e.type==='insp'&&e.valid?'ważny do '+fmtD(e.valid):'',e.note].filter(Boolean).map(esc).join(' · ');
+  return '<li data-id="'+esc(e.id)+'" tabindex="0"><span class="ic '+icCls(e)+'">'+icIn(e)+'</span><span class="t"><div>'+esc(title)+'</div><span class="muted">'+det+'</span></span><span class="c num">'+zl(e.cost)+'</span></li>'}
+const byNew=(a,b)=>b.date.localeCompare(a.date)||(b.km||0)-(a.km||0);
+function listInto(id,arr,empty,pf){$(id).innerHTML=arr.length?arr.sort(byNew).map(e=>itemHTML(e,pf)).join(''):'<li class="empty" style="display:block;cursor:default">'+empty+'</li>'}
+function renderList(){
+  const pf=perFill();
+  listInto('list',entries.filter(e=>filter==='all'||e.type===filter),entries.length?'Brak wpisów w tej kategorii.':'Jeszcze nic tu nie ma.<br>Kliknij „+ Dodaj wpis”.',pf);
+  listInto('fuelList',entries.filter(e=>e.type==='fuel'),'Brak tankowań. Kliknij „+ Dodaj wpis”.',pf);
+  listInto('servList',entries.filter(e=>['service','oil','insp'].includes(e.type)),'Brak wpisów. Dodaj wizytę u mechanika, olej albo przegląd.',pf);
+  listInto('tireList',entries.filter(e=>e.type==='tires'),'Brak wymian opon.',pf);
+}
+
+/* ---------- formularz wpisu ---------- */
+let curSeason='winter',validTouched=false,curSt='';
+function setSt(n){curSt=n;for(const b of $('stations').children)b.setAttribute('aria-pressed',b.dataset.n===n);$('fStOther').style.display=n==='Inna'?'':'none'}
+$('stations').innerHTML=STATIONS.map(n=>'<button type="button" data-n="'+n+'" aria-pressed="false"><span class="pump">'+PUMP+'</span>'+n+'</button>').join('');
+$('stations').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)setSt(curSt===b.dataset.n?'':b.dataset.n)});
+function setSeason(s){curSeason=s;for(const b of $('season').children)b.setAttribute('aria-pressed',b.dataset.s===s)}
+function setType(t){curType=t;for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.t===t);
+  const vis={stBox:t==='fuel',litBox:t==='fuel',fullBox:t==='fuel',catBox:t==='other',shopBox:t==='service',seasonBox:t==='tires',validBox:t==='insp'};
+  for(const k in vis)$(k).style.display=vis[k]?'':'none';
+  if(t==='insp'&&!$('fValid').value&&$('fDate').value)$('fValid').value=plus1y($('fDate').value);
+  $('fNote').placeholder={fuel:'np. Orlen, Shell',oil:'np. olej 5W-30 + filtr oleju',service:'Co było robione, np. klocki hamulcowe, rozrząd',insp:'np. stacja kontroli przy ul. …',tires:'np. wymiana + wyważanie',other:'np. OC na rok'}[t];livePrice()}
+function livePrice(){const l=parseFloat($('fLit').value),c=parseFloat($('fCost').value);$('sPrice').textContent=curType==='fuel'&&l>0&&c>0?nf(c/l,2)+' zł/l':''}
+function openSheet(id,day,typ){
+  editId=id||null;const e=entries.find(x=>x.id===id);
+  $('sTitle').textContent=e?'Edytuj wpis':'Nowy wpis';$('fDel').hidden=!e;$('fErr').textContent='';
+  $('fDate').value=e?e.date:(day||today());$('fKm').value=e&&e.km?e.km:'';$('fKm').placeholder='ostatnio '+nf(curKm());
+  $('fLit').value=e&&e.liters?e.liters:'';$('fCost').value=e?e.cost:'';$('fFull').checked=e?!!e.full:true;$('fNote').value=e?e.note||'':'';
+  $('fCat').value=e&&e.cat&&e.type==='other'?e.cat:'Ubezpieczenie OC/AC';$('fShop').value=e&&e.shop?e.shop:'';
+  $('fValid').value=e&&e.valid?e.valid:'';validTouched=!!(e&&e.valid);
+  const lastT=entries.filter(x=>x.type==='tires'&&x.season).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  setSeason(e&&e.season?e.season:lastT?(lastT.season==='winter'?'summer':'winter'):(new Date().getMonth()>=8||new Date().getMonth()<=1?'winter':'summer'));
+  const lastF=entries.filter(x=>x.type==='fuel'&&x.station).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const st=e?e.station||'':lastF?lastF.station:'';
+  if(st&&!STATIONS.includes(st)){setSt('Inna');$('fStOther').value=st}else{setSt(st);$('fStOther').value=''}
+  setType(e?e.type:(typ||'fuel'));show('sheet');
+}
+function show(id){$('veil').classList.add('on');$(id).classList.add('on')}
+function hide(){$('veil').classList.remove('on');$('sheet').classList.remove('on');$('setSheet').classList.remove('on')}
+$('season').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)setSeason(b.dataset.s)});
+$('fValid').addEventListener('input',()=>{validTouched=true});
+$('fDate').addEventListener('change',()=>{if(curType==='insp'&&!validTouched&&$('fDate').value)$('fValid').value=plus1y($('fDate').value)});
+$('sheet').addEventListener('submit',async ev=>{ev.preventDefault();
+  const cost=parseFloat($('fCost').value),lit=parseFloat($('fLit').value),km=parseInt($('fKm').value,10),date=$('fDate').value;
+  if(!date){$('fErr').textContent='Wybierz datę.';return}
+  if(!(cost>=0)){$('fErr').textContent='Wpisz, ile zapłaciłeś (może być 0).';return}
+  if(curType==='fuel'&&!(lit>0)){$('fErr').textContent='Wpisz, ile litrów zatankowałeś.';return}
+  const e={id:editId||('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),type:curType,date,km:km>0?km:null,cost:Math.round(cost*100)/100,note:$('fNote').value.trim().slice(0,200)};
+  if(curType==='fuel'){e.liters=Math.round(lit*100)/100;e.full=$('fFull').checked;const st=curSt==='Inna'?$('fStOther').value.trim().slice(0,40):curSt;if(st)e.station=st}
+  if(curType==='other')e.cat=$('fCat').value;
+  if(curType==='service')e.shop=$('fShop').value.trim().slice(0,60);
+  if(curType==='tires')e.season=curSeason;
+  if(curType==='insp')e.valid=$('fValid').value||plus1y(date);
+  entries=entries.filter(x=>x.id!==e.id).concat(e);
+  let carChanged=false;
+  if(e.type==='insp'&&(!car.przeglad||e.valid>car.przeglad)){car={...car,przeglad:e.valid};carChanged=true}
+  hide();render();await put(e.id,e);if(carChanged)await put('car',car);
+});
+$('fDel').addEventListener('click',async()=>{const e=entries.find(x=>x.id===editId);if(!e)return;
+  entries=entries.filter(x=>x.id!==editId);lastDel=e;hide();render();toast('Usunięto wpis');await del(e.id)});
+function toast(t){$('toastT').textContent=t;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),5000)}
+$('toastU').addEventListener('click',async()=>{if(!lastDel)return;const e=lastDel;lastDel=null;entries.push(e);$('toast').classList.remove('on');render();await put(e.id,e)});
+$('seg').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)setType(b.dataset.t)});
+$('fLit').addEventListener('input',livePrice);$('fCost').addEventListener('input',livePrice);
+$('fab').addEventListener('click',()=>openSheet(null,null,['fuel','service','tires','fuel','fuel','fuel'][curTab]));
+/* ---------- zakładki przesuwane ---------- */
+const pager=$('pager'),panes=[...pager.children],tabBtns=[...$('tabs').children];let curTab=0,scT=null;
+window.fitPager=()=>{pager.style.height=panes[curTab].offsetHeight+'px'};
+function setTab(i,scroll){curTab=Math.max(0,Math.min(panes.length-1,i));
+  tabBtns.forEach((b,k)=>b.setAttribute('aria-selected',k===curTab));
+  const tb=tabBtns[curTab];$('tabs').scrollTo({left:tb.offsetLeft-($('tabs').clientWidth-tb.offsetWidth)/2,behavior:'smooth'});
+  if(scroll)pager.scrollTo({left:panes[curTab].offsetLeft-pager.offsetLeft,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  fitPager();
+  try{localStorage.setItem('mojeauto-tab',curTab)}catch(e){}}
+$('tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const i=+b.dataset.i;
+  const tabsTop=$('tabs').offsetTop;if(window.scrollY>tabsTop)window.scrollTo({top:tabsTop});setTab(i,true)});
+pager.addEventListener('scroll',()=>{clearTimeout(scT);scT=setTimeout(()=>{const x=pager.scrollLeft;let best=0,bd=1e9;
+  panes.forEach((p,k)=>{const d=Math.abs(p.offsetLeft-pager.offsetLeft-x);if(d<bd){bd=d;best=k}});
+  if(best!==curTab){const tabsTop=$('tabs').offsetTop;if(window.scrollY>tabsTop)window.scrollTo({top:tabsTop});setTab(best,false)}},90)},{passive:true});
+document.addEventListener('keydown',ev=>{if(document.querySelector('.sheet.on')||/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))return;
+  if(ev.key==='ArrowRight')setTab(curTab+1,true);if(ev.key==='ArrowLeft')setTab(curTab-1,true)});
+const paneRO=new ResizeObserver(()=>fitPager());panes.forEach(p=>paneRO.observe(p));
+addEventListener('resize',()=>pager.scrollTo({left:panes[curTab].offsetLeft-pager.offsetLeft}));
+{let t0=0;try{t0=+localStorage.getItem('mojeauto-tab')||0}catch(e){}setTab(t0,false);requestAnimationFrame(()=>pager.scrollTo({left:panes[curTab].offsetLeft-pager.offsetLeft}))}
+$('calPrev').addEventListener('click',()=>{calM--;if(calM<0){calM=11;calY--}renderCal()});
+$('calNext').addEventListener('click',()=>{calM++;if(calM>11){calM=0;calY++}renderCal()});
+$('cal').addEventListener('click',ev=>{const b=ev.target.closest('button[data-d]');if(!b)return;selDay=b.dataset.d;renderCal()});
+$('dayl').addEventListener('click',ev=>{if(ev.target.closest('#dayAdd')){openSheet(null,selDay);return}const li=ev.target.closest('li[data-id]');if(li)openSheet(li.dataset.id)});
+$('dayl').addEventListener('keydown',ev=>{const li=ev.target.closest('li[data-id]');if(li&&ev.key==='Enter')openSheet(li.dataset.id)});
+$('fCancel').addEventListener('click',hide);$('sCancel').addEventListener('click',hide);$('veil').addEventListener('click',()=>{if(car.name)hide()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&car.name)hide()});
+for(const id of ['list','fuelList','servList','tireList']){$(id).addEventListener('click',ev=>{const li=ev.target.closest('li[data-id]');if(li)openSheet(li.dataset.id)});$(id).addEventListener('keydown',ev=>{const li=ev.target.closest('li[data-id]');if(li&&ev.key==='Enter')openSheet(li.dataset.id)})}
+$('filters').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;filter=b.dataset.f;for(const x of $('filters').children)x.setAttribute('aria-pressed',x===b);renderList()});
+
+/* ---------- ustawienia ---------- */
+function openSettings(first){$('setTitle').textContent=first?'Twoje auto':'Ustawienia auta';$('welcome').hidden=!first;$('sCancel').hidden=!!first;$('bkMsg').textContent='';
+  $('sName').value=car.name;$('sSub').value=car.sub;$('sBase').value=car.baseKm;$('sOilKm').value=car.oilKm;$('sOilM').value=car.oilM;$('sPrz').value=car.przeglad||'';show('setSheet')}
+$('setBtn').addEventListener('click',()=>openSettings(false));
+$('setSheet').addEventListener('submit',async ev=>{ev.preventDefault();
+  if(!$('sName').value.trim()){$('sName').focus();$('sName').placeholder='Wpisz markę i model';return}
+  car={name:$('sName').value.trim().slice(0,60),sub:$('sSub').value.trim().slice(0,60),baseKm:parseInt($('sBase').value,10)||0,oilKm:parseInt($('sOilKm').value,10)||15000,oilM:parseInt($('sOilM').value,10)||12,przeglad:$('sPrz').value||''};
+  hide();render();await put('car',car)});
+
+/* ---------- zdjęcie ---------- */
+$('photoBtn').addEventListener('click',()=>$('photoIn').click());
+$('photoIn').addEventListener('change',()=>{const f=$('photoIn').files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{const img=new Image();img.onload=async()=>{
+    const s=Math.min(1,1000/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);let q=.8,u=cv.toDataURL('image/jpeg',q);
+    while(u.length>230000&&q>.35){q-=.1;u=cv.toDataURL('image/jpeg',q)}
+    photo=u;render();await put('photo',{src:u})};img.src=r.result};r.readAsDataURL(f);$('photoIn').value=''});
+
+/* ---------- kopia zapasowa ---------- */
+$('bkSave').addEventListener('click',()=>{
+  const data=JSON.stringify({app:'moje-auto',version:1,saved:new Date().toISOString(),car,entries,photo});
+  const blob=new Blob([data],{type:'application/json'}),name='moje-auto-kopia-'+today()+'.json';
+  const file=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Moje auto – kopia'}).then(()=>{$('bkMsg').textContent='Kopia zapisana.'}).catch(()=>{});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('bkMsg').textContent='Pobrano plik '+name+'.';
+});
+$('bkIn').addEventListener('change',()=>{const f=$('bkIn').files[0];$('bkIn').value='';if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||o.app!=='moje-auto'||!Array.isArray(o.entries))throw 0;
+      if(entries.length&&!confirm('Wczytać kopię? Obecne wpisy na tym telefonie zostaną zastąpione.'))return;
+      entries=o.entries.filter(e=>e&&typeof e.id==='string'&&typeof e.type==='string'&&typeof e.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)).map(e=>({...e,cost:Number(e.cost)||0}));
+      car={...DEF_CAR,...(o.car||{})};photo=typeof o.photo==='string'&&o.photo.startsWith('data:image/')?o.photo:'';
+      lsSave();hide();render();toast('Wczytano '+entries.length+' wpisów');
+    }catch(e){$('bkMsg').textContent='To nie jest plik kopii z tej aplikacji.'}};r.readAsText(f)});
+
+/* ---------- start ---------- */
+lsLoad();render();$('status').textContent='Dane zapisane tylko na tym telefonie. Zrób kopię w „Ustawieniach”.';
+if(!car.name)openSettings(true);
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
